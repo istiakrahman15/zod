@@ -330,7 +330,14 @@ export function nullish(input: any): boolean {
 
 export function cleanRegex(source: string): string {
   const start = source.startsWith("^") ? 1 : 0;
-  const end = source.endsWith("$") ? source.length - 1 : source.length;
+  // a trailing $ is an anchor only when it is not escaped, i.e. preceded by an
+  // even number of backslashes; an escaped \$ is a literal dollar sign
+  let end = source.length;
+  if (source.endsWith("$")) {
+    let backslashes = 0;
+    for (let i = source.length - 2; i >= 0 && source[i] === "\\"; i--) backslashes++;
+    if (backslashes % 2 === 0) end = source.length - 1;
+  }
   return source.slice(start, end);
 }
 
