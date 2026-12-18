@@ -872,3 +872,17 @@ test("an empty part does not hide a lone trailing backslash from the catch-all r
     }
   }
 });
+
+test("a part whose regex ends in an escaped \\$ keeps the literal dollar sign", () => {
+  const part = z.string().regex(/^a\$/);
+  expect(part.safeParse("a$zz").success).toBe(true);
+  const schema = z.templateLiteral([part, z.string()]);
+  expect(schema.safeParse("a$zz").success).toBe(true);
+  expect(schema.safeParse("azz").success).toBe(false);
+  expect(z.toJSONSchema(schema).pattern).toBe("^a\\$[\\s\\S]{0,}$");
+
+  // an even number of backslashes before $ leaves it as the end anchor
+  const anchored = z.templateLiteral([z.string().regex(/^a\\$/), z.string()]);
+  expect(anchored.safeParse("a\\zz").success).toBe(true);
+  expect(anchored.safeParse("a$zz").success).toBe(false);
+});
